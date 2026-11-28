@@ -1873,7 +1873,10 @@ pub(crate) fn room(memory: Option<[u64; 4]>) -> bool {
         // world makes in its first frame ([`targets_room_kept`]) counts as
         // used.
         Some([budget, used, ..]) => {
-            used.saturating_sub(crate::pool::texture_room()) + crate::shadow::card_room_kept() + targets_room_kept()
+            used.saturating_sub(crate::pool::texture_room())
+                + crate::shadow::card_room_kept()
+                + crate::shadow::window_mapped_room_kept()
+                + targets_room_kept()
                 < budget / 100 * room_percent()
         }
         None => filled < WITHOUT_BUDGET,
@@ -2234,6 +2237,7 @@ fn log_vram_stats(memory: Option<[u64; 4]>) {
     let targets_mb = total_tex_mb.saturating_sub(filled_mb);
     let [pool_tex_mb, pool_free_mb, pool_stage_mb] = crate::pool::block_mib();
     let card_buf_mb = crate::shadow::live_span_bytes() >> 20;
+    let bar_win_mb = crate::shadow::window_mapped_bytes() >> 20;
     let card_before_mb = crate::shadow::card_before_bytes() >> 20;
     let scratch_mb = crate::host::ALIVE[2].load(Relaxed) >> 20;
     let swept_n = TARGETS_SWEPT[0].load(Relaxed);
@@ -2248,6 +2252,7 @@ fn log_vram_stats(memory: Option<[u64; 4]>) {
         pool_free_mb,
         pool_stage_mb,
         card_buf_mb,
+        bar_win_mb,
         card_before_mb,
         scratch_mb,
         targets_swept_n = swept_n,
@@ -2283,6 +2288,7 @@ pub(crate) fn let_go_idle() {
         Some([budget, used, ..]) if keep => {
             let used = used.saturating_sub(crate::pool::texture_room())
                 + crate::shadow::card_room_kept()
+                + crate::shadow::window_mapped_room_kept()
                 + targets_room_kept();
             crate::host::vram_keep(budget, used)
         }

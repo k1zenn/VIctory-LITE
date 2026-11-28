@@ -531,6 +531,8 @@ pub(crate) fn let_go_idle() {
     }
     let idle_ms = if emergency {
         0
+    } else if crate::residency::limited_host_ram() {
+        if crate::residency::pressured() { 1000 } else { 2000 }
     } else {
         crate::host::ram_idle_ms(crate::residency::headroom())
     };
